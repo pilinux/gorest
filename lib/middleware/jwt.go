@@ -59,10 +59,59 @@ type MyCustomClaims struct {
 	Custom2 string `json:"custom2,omitempty"`
 }
 
+// Token types written to the tokenType claim by GetJWT.
+const (
+	TokenTypeAccess  = "access"
+	TokenTypeRefresh = "refresh"
+)
+
 // JWTClaims combines custom claims with registered JWT claims.
 type JWTClaims struct {
 	MyCustomClaims
+	// TokenType is set by GetJWT; it keeps access and refresh tokens apart
+	// when both are signed with the same asymmetric key.
+	TokenType string `json:"tokenType,omitempty"`
 	jwt.RegisteredClaims
+}
+
+// isHMAC reports whether alg is one of the HMAC algorithms.
+func isHMAC(alg string) bool {
+	switch alg {
+	case "HS256", "HS384", "HS512":
+		return true
+	}
+	return false
+}
+
+// isGorestIssuer reports whether gorest issues the tokens this instance
+// verifies: the loaded private key must match the loaded public key.
+func isGorestIssuer() bool {
+	p := &JWTParams
+	switch p.Algorithm {
+	case "ES256", "ES384", "ES512":
+		return p.PrivKeyECDSA != nil && p.PubKeyECDSA != nil && p.PubKeyECDSA.Equal(p.PrivKeyECDSA.Public())
+	case "EdDSA":
+		return len(p.PrivKeyEdDSA) == ed25519.PrivateKeySize && p.PubKeyEdDSA.Equal(p.PrivKeyEdDSA.Public())
+	case "RS256", "RS384", "RS512":
+		return p.PrivKeyRSA != nil && p.PubKeyRSA != nil && p.PubKeyRSA.Equal(p.PrivKeyRSA.Public())
+	}
+	return false
+}
+
+// validTokenType reports whether claims carry the wanted token type.
+// Untyped tokens predate the claim or come from a third party (e.g. Clerk).
+func validTokenType(claims *JWTClaims, want string) bool {
+	if claims.TokenType != "" {
+		return claims.TokenType == want
+	}
+	switch {
+	case isHMAC(JWTParams.Algorithm):
+		return true // separate keys keep the types apart
+	case want == TokenTypeRefresh:
+		return false // only gorest auth issues refresh tokens
+	default:
+		return !isGorestIssuer() // external auth (e.g. Clerk) or verify-only
+	}
 }
 
 // JWTPayload holds the JWT access and refresh token pair.
@@ -138,6 +187,11 @@ func JWT(namedCookie ...string) gin.HandlerFunc {
 
 		if !token.Valid {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, "invalid token")
+			return
+		}
+
+		if !validTokenType(claims, TokenTypeAccess) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, "invalid token type")
 			return
 		}
 
@@ -260,6 +314,11 @@ func RefreshJWT() gin.HandlerFunc {
 
 		if !token.Valid {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, "invalid token")
+			return
+		}
+
+		if !validTokenType(claims, TokenTypeRefresh) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, "invalid token type")
 			return
 		}
 
@@ -404,11 +463,11 @@ func GetJWT(customClaims MyCustomClaims, tokenType string) (string, string, erro
 	)
 
 	switch tokenType {
-	case "access":
+	case TokenTypeAccess:
 		key = JWTParams.AccessKey
 		ttl = JWTParams.AccessKeyTTL
 		nbf = JWTParams.AccNbf
-	case "refresh":
+	case TokenTypeRefresh:
 		key = JWTParams.RefreshKey
 		ttl = JWTParams.RefreshKeyTTL
 		nbf = JWTParams.RefNbf
@@ -419,6 +478,7 @@ func GetJWT(customClaims MyCustomClaims, tokenType string) (string, string, erro
 	// Create the Claims
 	claims := JWTClaims{
 		MyCustomClaims: customClaims,
+		TokenType:      tokenType,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute * time.Duration(ttl))),
 			ID:        uuid.NewString(),
