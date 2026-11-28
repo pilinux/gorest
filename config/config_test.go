@@ -892,6 +892,13 @@ func TestConfigWithDifferentExpectedValueTypes(t *testing.T) {
 			ExpErr:   errors.New("ACCESS_KEY and REFRESH_KEY must each be at least 32 bytes for HMAC algorithms"),
 		},
 		{
+			// fail test - REFRESH_KEY equal to ACCESS_KEY is rejected for HMAC
+			// algorithms (the value is copied from ACCESS_KEY in the test body)
+			Key:    "REFRESH_KEY",
+			TestNo: 45,
+			ExpErr: errors.New("ACCESS_KEY and REFRESH_KEY must differ for HMAC algorithms"),
+		},
+		{
 			// fail test - HASHPASSMEMORY above MaxUint32/1024 would overflow when
 			// HashPass multiplies Memory by 1024, so it must be rejected
 			Key:      "HASHPASSMEMORY",
@@ -996,6 +1003,13 @@ func TestConfigWithDifferentExpectedValueTypes(t *testing.T) {
 				_ = os.Setenv("CORS_CONTENT_SECURITY", "")
 				_ = os.Setenv("CORS_TIMING_ALLOW_ORIGIN", "")
 				_ = os.Setenv("CORS_HSTS", "")
+			}
+
+			if tc.TestNo == 45 {
+				// reuse ACCESS_KEY as REFRESH_KEY
+				if e := os.Setenv("REFRESH_KEY", os.Getenv("ACCESS_KEY")); e != nil {
+					t.Errorf("got error '%v' when setting %v", e, tc.Key)
+				}
 			}
 
 			err = config.Config()
@@ -1196,8 +1210,8 @@ func TestConfigWithDifferentExpectedValueTypes(t *testing.T) {
 				}
 			}
 
-			// empty or too-short HMAC ACCESS_KEY/REFRESH_KEY must be rejected
-			if tc.TestNo == 39 || tc.TestNo == 40 {
+			// empty, too-short or equal HMAC ACCESS_KEY/REFRESH_KEY must be rejected
+			if tc.TestNo == 39 || tc.TestNo == 40 || tc.TestNo == 45 {
 				if err == nil {
 					t.Errorf("expected error, got nil when setting %v to '%v'", tc.Key, tc.SetValue)
 				}

@@ -3,6 +3,7 @@
 package config
 
 import (
+	"bytes"
 	"crypto"
 	"crypto/ed25519"
 	"crypto/sha256"
@@ -841,11 +842,16 @@ func getParamsJWT() (params middleware.JWTParameters, err error) {
 
 	// For HMAC algorithms (HS256/HS384/HS512), the signing secret comes directly
 	// from ACCESS_KEY/REFRESH_KEY. An empty or weak key allows an attacker to forge
-	// tokens, so enforce a minimum length of 32 bytes for both keys.
+	// tokens, so enforce a minimum length of 32 bytes for both keys. The keys
+	// must also differ, or an access token verifies as a refresh token.
 	if alg == "HS256" || alg == "HS384" || alg == "HS512" {
 		const minHMACKeyLen = 32
 		if len(params.AccessKey) < minHMACKeyLen || len(params.RefreshKey) < minHMACKeyLen {
 			err = errors.New("ACCESS_KEY and REFRESH_KEY must each be at least 32 bytes for HMAC algorithms")
+			return
+		}
+		if bytes.Equal(params.AccessKey, params.RefreshKey) {
+			err = errors.New("ACCESS_KEY and REFRESH_KEY must differ for HMAC algorithms")
 			return
 		}
 	}
