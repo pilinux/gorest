@@ -27,6 +27,8 @@ func InitRateLimiter(formattedRateLimit, trustedPlatform string) (*limiter.Limit
 	options := []limiter.Option{
 		limiter.WithIPv6Mask(ipv6Mask),
 	}
+	// gmiddleware.RateLimit keys on c.ClientIP(), so set gin's TrustedPlatform too;
+	// this header only affects callers of the limiter's own GetIP helpers
 	if trustedPlatform != "" {
 		options = append(options, limiter.WithClientIPHeader(trustedPlatform))
 	}

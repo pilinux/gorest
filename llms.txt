@@ -332,9 +332,10 @@ type SecurityConfig struct {
     MustCORS string
     CORS     []middleware.CORSPolicy
 
-    CheckOrigin     string
-    RateLimit       string
-    TrustedPlatform string
+    CheckOrigin      string
+    RateLimit        string
+    RateLimitExclude []netip.Prefix
+    TrustedPlatform  string
 
     Must2FA string
     TwoFA   struct {
@@ -577,6 +578,9 @@ gconfig.IsPasswordRecoverCodeUUIDv4()   // EMAIL_PASS_RECOVER_USE_UUIDv4 (bool c
 | Variable | Description | Example |
 | -------- | ----------- | ------- |
 | `RATE_LIMIT` | Rate limit | `100-M` (100/min), `10-S` (10/sec) |
+| `RATE_LIMIT_EXCLUDE` | IPs/CIDRs that skip the limiter (comma-separated, IPv4/IPv6; invalid entries or `/0` fail startup) | `10.0.0.0/8, 203.0.113.7, 2001:db8::/32` |
+
+Security: the exemption trusts `c.ClientIP()`, which with `TRUSTED_PLATFORM` set is read from a request header (`CF-Connecting-IP`, `X-Real-Ip`, ...). Anyone who can reach the app without going through the proxy that overwrites that header can claim an exempt IP.
 
 #### Sentry Logger
 
@@ -2117,7 +2121,12 @@ import glib "github.com/pilinux/gorest/lib"
 // Format: "count-period" where period is S, M, H, D
 limiter, _ := glib.InitRateLimiter("100-M", "X-Real-Ip") // 100/minute
 router.Use(gmiddleware.RateLimit(limiter))
+
+// Exempt IPs/CIDRs: they skip the limiter and get no X-RateLimit-* headers
+router.Use(gmiddleware.RateLimit(limiter, cfg.Security.RateLimitExclude...))
 ```
+
+Security: the exemption trusts `c.ClientIP()`, which with `TRUSTED_PLATFORM` set is read from a request header (`CF-Connecting-IP`, `X-Real-Ip`, ...). Anyone who can reach the app without going through the proxy that overwrites that header can claim an exempt IP.
 
 ### Firewall Middleware
 
@@ -2610,7 +2619,7 @@ func SetupRouter(cfg *gconfig.Configuration) (*gin.Engine, error) {
     }
     if gconfig.IsRateLimit() {
         limiter, _ := glib.InitRateLimiter(cfg.Security.RateLimit, cfg.Security.TrustedPlatform)
-        r.Use(gmiddleware.RateLimit(limiter))
+        r.Use(gmiddleware.RateLimit(limiter, cfg.Security.RateLimitExclude...))
     }
 
     // Dependency injection

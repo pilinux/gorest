@@ -617,7 +617,12 @@ router.Use(gmiddleware.TwoFA("on", "off", "verified"))
 ```go
 limiter, _ := glib.InitRateLimiter("100-M", "X-Real-Ip") // 100/minute
 router.Use(gmiddleware.RateLimit(limiter))
+// exempt IPs/CIDRs (RATE_LIMIT_EXCLUDE, parsed into []netip.Prefix at config load)
+router.Use(gmiddleware.RateLimit(limiter, cfg.Security.RateLimitExclude...))
 ```
+
+Exempt requests skip the limiter and get no `X-RateLimit-*` headers.
+Security: the exemption trusts `c.ClientIP()`, which with `TRUSTED_PLATFORM` set is read from a request header (`CF-Connecting-IP`, `X-Real-Ip`, ...). Anyone who can reach the app without going through the proxy that overwrites that header can claim an exempt IP.
 
 ### Origin Check
 

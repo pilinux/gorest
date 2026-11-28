@@ -102,7 +102,7 @@ func SetupRouter(configure *gconfig.Configuration) (*gin.Engine, error) {
 		if err != nil {
 			return r, err
 		}
-		r.Use(gmiddleware.RateLimit(limiterInstance))
+		r.Use(gmiddleware.RateLimit(limiterInstance, configure.Security.RateLimitExclude...))
 	}
 
 	// Render HTML

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"os"
 	"reflect"
 	"strings"
@@ -441,6 +442,14 @@ func TestErrorGetConfig(t *testing.T) {
 		{
 			Key: "EMAIL_PASS_RECOVER_VALIDITY_PERIOD",
 		},
+		{
+			Key:   "RATE_LIMIT_EXCLUDE",
+			Value: "10.0.0.0/8, not-an-ip",
+		},
+		{
+			Key:   "RATE_LIMIT_EXCLUDE",
+			Value: "0.0.0.0/0",
+		},
 	}
 
 	// download a file from a remote location and save it
@@ -498,6 +507,7 @@ func TestConfigWithDifferentExpectedValueTypes(t *testing.T) {
 		ExpValue4 crypto.Hash
 		ExpValue5 []middleware.CORSPolicy
 		ExpValue6 string
+		ExpValue7 []netip.Prefix
 
 		// fields below drive the JWT key-file tests (asymmetric algorithms).
 		// Alg is the JWT_ALG to set; PrivFile/PubFile are remote key files to
@@ -833,6 +843,32 @@ func TestConfigWithDifferentExpectedValueTypes(t *testing.T) {
 			TestNo:    38,
 			SetValue:  "redis://127.0.0.1:6379/0",
 			ExpValue6: "redis://127.0.0.1:6379/0",
+		},
+		{
+			// valid rate limiter exemptions are parsed and normalized
+			Key:      "RATE_LIMIT_EXCLUDE",
+			TestNo:   42,
+			SetValue: " 10.1.2.3/8, 203.0.113.7,, ::ffff:192.0.2.1, 2001:db8::/32 ",
+			ExpValue7: []netip.Prefix{
+				netip.MustParsePrefix("10.0.0.0/8"),
+				netip.MustParsePrefix("203.0.113.7/32"),
+				netip.MustParsePrefix("192.0.2.1/32"),
+				netip.MustParsePrefix("2001:db8::/32"),
+			},
+		},
+		{
+			// fail test - an invalid exemption entry is named in the error
+			Key:      "RATE_LIMIT_EXCLUDE",
+			TestNo:   43,
+			SetValue: "10.0.0.0/8, not-an-ip",
+			ExpErr:   errors.New(`invalid RATE_LIMIT_EXCLUDE entry "not-an-ip"`),
+		},
+		{
+			// fail test - a /0 exemption is rejected
+			Key:      "RATE_LIMIT_EXCLUDE",
+			TestNo:   44,
+			SetValue: "::/0",
+			ExpErr:   errors.New(`invalid RATE_LIMIT_EXCLUDE entry "::/0"`),
 		},
 		{
 			// cors is activated but empty
@@ -1177,6 +1213,27 @@ func TestConfigWithDifferentExpectedValueTypes(t *testing.T) {
 				}
 				if err != nil && err.Error() != tc.ExpErr.Error() {
 					t.Errorf("expected error '%v', got '%v' when setting %v", tc.ExpErr, err, tc.Key)
+				}
+			}
+
+			// RATE_LIMIT_EXCLUDE parsed into normalized prefixes
+			if tc.TestNo == 42 {
+				if err != nil {
+					t.Errorf("got error '%v' when setting %v", err, tc.Key)
+				}
+				got := config.GetConfig().Security.RateLimitExclude
+				if !reflect.DeepEqual(got, tc.ExpValue7) {
+					t.Errorf("expected %v, got %v when setting %v", tc.ExpValue7, got, tc.Key)
+				}
+			}
+
+			// invalid RATE_LIMIT_EXCLUDE entry fails config load and names the entry
+			if tc.TestNo == 43 || tc.TestNo == 44 {
+				if err == nil {
+					t.Errorf("expected error, got nil when setting %v to '%v'", tc.Key, tc.SetValue)
+				}
+				if err != nil && !strings.Contains(err.Error(), tc.ExpErr.Error()) {
+					t.Errorf("expected error containing '%v', got '%v' when setting %v", tc.ExpErr, err, tc.Key)
 				}
 			}
 

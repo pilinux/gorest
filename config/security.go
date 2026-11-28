@@ -3,6 +3,7 @@ package config
 import (
 	"crypto"
 	"net/http"
+	"net/netip"
 
 	"github.com/pilinux/gorest/lib"
 	"github.com/pilinux/gorest/lib/middleware"
@@ -52,9 +53,10 @@ type SecurityConfig struct {
 	MustCORS string
 	CORS     []middleware.CORSPolicy
 
-	CheckOrigin     string
-	RateLimit       string
-	TrustedPlatform string
+	CheckOrigin      string
+	RateLimit        string
+	RateLimitExclude []netip.Prefix // client IPs/CIDRs that skip the rate limiter
+	TrustedPlatform  string
 
 	Must2FA string
 	TwoFA   struct {

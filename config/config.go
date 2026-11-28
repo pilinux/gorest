@@ -8,8 +8,10 @@ import (
 	"crypto/sha256"
 	"crypto/sha3"
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -647,6 +649,10 @@ func security() (securityConfig SecurityConfig, err error) {
 
 	// IP-based rate limiter
 	securityConfig.RateLimit = strings.ToUpper(strings.TrimSpace(os.Getenv("RATE_LIMIT")))
+	securityConfig.RateLimitExclude, err = parseRateLimitExclude(os.Getenv("RATE_LIMIT_EXCLUDE"))
+	if err != nil {
+		return
+	}
 
 	// Important for getting real client IP
 	securityConfig.TrustedPlatform = strings.TrimSpace(os.Getenv("TRUSTED_PLATFORM"))
@@ -660,6 +666,51 @@ func security() (securityConfig SecurityConfig, err error) {
 	}
 
 	return
+}
+
+// parseRateLimitExclude parses a comma-separated list of IPs and CIDRs into
+// normalized prefixes (unmapped, zone-free, masked). Empty input returns nil.
+func parseRateLimitExclude(raw string) ([]netip.Prefix, error) {
+	var prefixes []netip.Prefix
+	for item := range strings.SplitSeq(raw, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+
+		var prefix netip.Prefix
+		if strings.Contains(item, "/") {
+			p, err := netip.ParsePrefix(item)
+			if err != nil {
+				return nil, fmt.Errorf("invalid RATE_LIMIT_EXCLUDE entry %q: %w", item, err)
+			}
+			addr, bits := p.Addr(), p.Bits()
+			if addr.Is4In6() {
+				// ::ffff:a.b.c.d/n covers IPv4 addresses only when n >= 96
+				if bits < 96 {
+					return nil, fmt.Errorf("invalid RATE_LIMIT_EXCLUDE entry %q: IPv4-mapped prefix shorter than /96", item)
+				}
+				addr, bits = addr.Unmap(), bits-96
+			}
+			prefix = netip.PrefixFrom(addr, bits).Masked()
+		} else {
+			addr, err := netip.ParseAddr(item)
+			if err != nil {
+				return nil, fmt.Errorf("invalid RATE_LIMIT_EXCLUDE entry %q: %w", item, err)
+			}
+			addr = addr.WithZone("").Unmap()
+			prefix = netip.PrefixFrom(addr, addr.BitLen())
+		}
+
+		// a /0 would switch the limiter off; leave RATE_LIMIT empty for that
+		if prefix.Bits() == 0 {
+			return nil, fmt.Errorf("invalid RATE_LIMIT_EXCLUDE entry %q: a /0 prefix exempts every client", item)
+		}
+
+		prefixes = append(prefixes, prefix)
+	}
+
+	return prefixes, nil
 }
 
 // server returns port and env config.

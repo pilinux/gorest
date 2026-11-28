@@ -126,7 +126,8 @@ _Note:_ gorest uses [GORM][21] as its ORM
 - [x] forward error logs and crash reports to [sentry.io][17]
 - [x] handle authentication tokens on client devices' cookies
 - [x] logout (individually enable option - delete tokens from cookies, ban active tokens)
-- [x] rate limiting (IP-based)
+- [x] rate limiting (IP-based), with an optional exemption list of IPs/CIDRs (`RATE_LIMIT_EXCLUDE`).
+  Security: the exemption trusts `c.ClientIP()`, which with `TRUSTED_PLATFORM` set is read from a request header (`CF-Connecting-IP`, `X-Real-Ip`, ...). Anyone who can reach the app without going through the proxy that overwrites that header can claim an exempt IP.
 - [x] option to validate origin of the request
 - [x] super easy to learn and use - lots of example codes
 
