@@ -296,11 +296,14 @@ func SendEmail(ctx context.Context, email string, emailType int, opts ...string)
 			htmlModel[key] = opts[i]
 		}
 
+		trackOpens := appConfig.EmailConf.TrackOpens
 		params := SequenzyParams{
-			APIToken:  appConfig.EmailConf.APIToken,
-			From:      appConfig.EmailConf.AddrFrom,
-			To:        email,
-			Variables: htmlModel,
+			APIToken:   appConfig.EmailConf.APIToken,
+			From:       appConfig.EmailConf.AddrFrom,
+			To:         email,
+			Variables:  htmlModel,
+			TrackOpens: &trackOpens,
+			TrackLinks: appConfig.EmailConf.TrackLinks,
 		}
 
 		switch emailType {

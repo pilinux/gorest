@@ -19,13 +19,15 @@ var sequenzyEndpoint = defaultSequenzyEndpoint
 
 // SequenzyParams holds parameters for the Sequenzy transactional email service.
 type SequenzyParams struct {
-	APIToken  string
-	From      string
-	To        string
-	Slug      string
-	Subject   string
-	Body      string
-	Variables map[string]any
+	APIToken   string
+	From       string
+	To         string
+	Slug       string
+	Subject    string
+	Body       string
+	Variables  map[string]any
+	TrackOpens *bool
+	TrackLinks string
 }
 
 // SequenzyResponse represents the JSON response from Sequenzy's transactional API.
@@ -35,13 +37,19 @@ type SequenzyResponse struct {
 	Error       string `json:"error"`
 }
 
+type sequenzyTrackingSettings struct {
+	OpenTracking  *bool `json:"openTracking,omitempty"`
+	ClickTracking *bool `json:"clickTracking,omitempty"`
+}
+
 type sequenzyRequest struct {
-	To        string         `json:"to"`
-	From      string         `json:"from,omitempty"`
-	Slug      string         `json:"slug,omitempty"`
-	Subject   string         `json:"subject,omitempty"`
-	Body      string         `json:"body,omitempty"`
-	Variables map[string]any `json:"variables,omitempty"`
+	To               string                    `json:"to"`
+	From             string                    `json:"from,omitempty"`
+	Slug             string                    `json:"slug,omitempty"`
+	Subject          string                    `json:"subject,omitempty"`
+	Body             string                    `json:"body,omitempty"`
+	Variables        map[string]any            `json:"variables,omitempty"`
+	TrackingSettings *sequenzyTrackingSettings `json:"trackingSettings,omitempty"`
 }
 
 // Sequenzy sends a transactional email via Sequenzy's HTTP API.
@@ -59,13 +67,27 @@ func Sequenzy(params SequenzyParams) (SequenzyResponse, error) {
 		return res, errors.New("recipient email address is required")
 	}
 
+	var tracking *sequenzyTrackingSettings
+	if params.TrackOpens != nil && !*params.TrackOpens {
+		disabled := false
+		tracking = &sequenzyTrackingSettings{OpenTracking: &disabled}
+	}
+	if strings.EqualFold(strings.TrimSpace(params.TrackLinks), "None") {
+		disabled := false
+		if tracking == nil {
+			tracking = &sequenzyTrackingSettings{}
+		}
+		tracking.ClickTracking = &disabled
+	}
+
 	payload := sequenzyRequest{
-		To:        to,
-		From:      strings.TrimSpace(params.From),
-		Slug:      strings.TrimSpace(params.Slug),
-		Subject:   params.Subject,
-		Body:      params.Body,
-		Variables: params.Variables,
+		To:               to,
+		From:             strings.TrimSpace(params.From),
+		Slug:             strings.TrimSpace(params.Slug),
+		Subject:          params.Subject,
+		Body:             params.Body,
+		Variables:        params.Variables,
+		TrackingSettings: tracking,
 	}
 
 	rawBody, err := json.Marshal(payload)

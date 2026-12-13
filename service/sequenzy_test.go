@@ -26,6 +26,7 @@ func TestSequenzyTemplatedSend(t *testing.T) {
 	sequenzyEndpoint = srv.URL
 	t.Cleanup(func() { sequenzyEndpoint = prev })
 
+	trackOpens := false
 	res, err := Sequenzy(SequenzyParams{
 		APIToken: "seq_live_test",
 		From:     "noreply@example.com",
@@ -34,6 +35,8 @@ func TestSequenzyTemplatedSend(t *testing.T) {
 		Variables: map[string]any{
 			"secret_code": "123456",
 		},
+		TrackOpens: &trackOpens,
+		TrackLinks: "None",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -46,6 +49,10 @@ func TestSequenzyTemplatedSend(t *testing.T) {
 	}
 	if gotBody["to"] != "user@example.com" || gotBody["slug"] != "verify-email" {
 		t.Fatalf("unexpected payload: %+v", gotBody)
+	}
+	ts, ok := gotBody["trackingSettings"].(map[string]any)
+	if !ok || ts["openTracking"] != false || ts["clickTracking"] != false {
+		t.Fatalf("expected explicit tracking opt-outs, got %+v", gotBody["trackingSettings"])
 	}
 }
 
