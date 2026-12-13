@@ -280,6 +280,74 @@ func SendEmail(ctx context.Context, email string, emailType int, opts ...string)
 		return true, nil
 	}
 
+	// for Sequenzy
+	if appConfig.EmailConf.Provider == "sequenzy" {
+		htmlModel := lib.HTMLModel(lib.StrArrHTMLModel(appConfig.EmailConf.HTMLModel))
+		var secretCode any = codeUUIDv4
+		if code != 0 {
+			secretCode = code
+		}
+		htmlModel["secret_code"] = secretCode
+		validityPeriod := timestring.HourMinuteSecond(keyTTL)
+		htmlModel["email_validity_period"] = validityPeriod
+
+		for i := range len(opts) {
+			key := fmt.Sprintf("additional_info_%d", i)
+			htmlModel[key] = opts[i]
+		}
+
+		params := SequenzyParams{
+			APIToken:  appConfig.EmailConf.APIToken,
+			From:      appConfig.EmailConf.AddrFrom,
+			To:        email,
+			Variables: htmlModel,
+		}
+
+		switch emailType {
+		case model.EmailTypeVerifyEmailNewAcc:
+			params.Slug = appConfig.EmailConf.EmailVerificationTemplateSlug
+			if params.Slug == "" {
+				params.Subject = "Verify your email address"
+				params.Body = fmt.Sprintf(
+					"<p>Your verification code is <strong>%v</strong>.</p><p>This code expires in %s.</p>",
+					secretCode,
+					validityPeriod,
+				)
+			}
+		case model.EmailTypePassRecovery:
+			params.Slug = appConfig.EmailConf.PasswordRecoverTemplateSlug
+			if params.Slug == "" {
+				params.Subject = "Password recovery code"
+				params.Body = fmt.Sprintf(
+					"<p>Your password recovery code is <strong>%v</strong>.</p><p>This code expires in %s.</p>",
+					secretCode,
+					validityPeriod,
+				)
+			}
+		case model.EmailTypeVerifyUpdatedEmail:
+			params.Slug = appConfig.EmailConf.EmailUpdateVerifyTemplateSlug
+			if params.Slug == "" {
+				params.Subject = "Verify your updated email address"
+				params.Body = fmt.Sprintf(
+					"<p>Your verification code is <strong>%v</strong>.</p><p>This code expires in %s.</p>",
+					secretCode,
+					validityPeriod,
+				)
+			}
+		}
+
+		res, err := Sequenzy(params)
+		if err != nil {
+			log.WithContext(ctx).WithError(err).Error("error code: 405")
+			return false, err
+		}
+		if !res.Success {
+			return false, errors.New("email delivery failed")
+		}
+
+		return true, nil
+	}
+
 	e := errors.New(
 		"email delivery service provider: '" + appConfig.EmailConf.Provider + "' is unknown",
 	)
