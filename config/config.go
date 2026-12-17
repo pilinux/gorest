@@ -246,17 +246,23 @@ func email() (emailConfig EmailConfig, err error) {
 		emailConfig.TrackLinks = strings.TrimSpace(os.Getenv("EMAIL_TRACK_LINKS"))
 		emailConfig.DeliveryType = strings.TrimSpace(os.Getenv("EMAIL_DELIVERY_TYPE"))
 
-		emailConfig.EmailVerificationTemplateID, err = strconv.ParseInt(strings.TrimSpace(os.Getenv("EMAIL_VERIFY_TEMPLATE_ID")), 10, 64)
-		if err != nil {
-			return
-		}
-		emailConfig.PasswordRecoverTemplateID, err = strconv.ParseInt(strings.TrimSpace(os.Getenv("EMAIL_PASS_RECOVER_TEMPLATE_ID")), 10, 64)
-		if err != nil {
-			return
-		}
-		emailConfig.EmailUpdateVerifyTemplateID, err = strconv.ParseInt(strings.TrimSpace(os.Getenv("EMAIL_UPDATE_VERIFY_TEMPLATE_ID")), 10, 64)
-		if err != nil {
-			return
+		if emailConfig.Provider == "sequenzy" {
+			emailConfig.EmailVerificationTemplateSlug = strings.TrimSpace(os.Getenv("EMAIL_VERIFY_TEMPLATE_SLUG"))
+			emailConfig.PasswordRecoverTemplateSlug = strings.TrimSpace(os.Getenv("EMAIL_PASS_RECOVER_TEMPLATE_SLUG"))
+			emailConfig.EmailUpdateVerifyTemplateSlug = strings.TrimSpace(os.Getenv("EMAIL_UPDATE_VERIFY_TEMPLATE_SLUG"))
+		} else {
+			emailConfig.EmailVerificationTemplateID, err = strconv.ParseInt(strings.TrimSpace(os.Getenv("EMAIL_VERIFY_TEMPLATE_ID")), 10, 64)
+			if err != nil {
+				return
+			}
+			emailConfig.PasswordRecoverTemplateID, err = strconv.ParseInt(strings.TrimSpace(os.Getenv("EMAIL_PASS_RECOVER_TEMPLATE_ID")), 10, 64)
+			if err != nil {
+				return
+			}
+			emailConfig.EmailUpdateVerifyTemplateID, err = strconv.ParseInt(strings.TrimSpace(os.Getenv("EMAIL_UPDATE_VERIFY_TEMPLATE_ID")), 10, 64)
+			if err != nil {
+				return
+			}
 		}
 
 		useUUIDv4EmailVerificationCode := strings.ToLower(strings.TrimSpace(os.Getenv("EMAIL_VERIFY_USE_UUIDv4")))

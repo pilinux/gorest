@@ -120,7 +120,7 @@ _Note:_ gorest uses [GORM][21] as its ORM
 - [x] JSON protection from hijacking
 - [x] simple firewall (whitelist/blacklist IP)
 - [x] email validation (pattern + MX lookup)
-- [x] email verification (sending verification code)
+- [x] email verification (sending verification code via Postmark or Sequenzy)
 - [x] forgotten password recovery
 - [x] render `HTML` templates
 - [x] forward error logs and crash reports to [sentry.io][17]
