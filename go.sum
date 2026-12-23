@@ -88,8 +88,8 @@ github.com/mrz1836/postmark v1.9.6 h1:tP5HjL9I92U6FEzVe3If2LZQRkkLU+hd6bAtVEQaRt
 github.com/mrz1836/postmark v1.9.6/go.mod h1:4wIgW1gbB0tuw0DexUyEs/b9BRA1cZ9J/uSdXV0q+fc=
 github.com/pelletier/go-toml/v2 v2.4.3 h1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=
 github.com/pelletier/go-toml/v2 v2.4.3/go.mod h1:2gIqNv+qfxSVS7cM2xJQKtLSTLUE9V8t9Stt+h56mCY=
-github.com/pilinux/argon2 v0.26.0 h1:YzUPINzzz68aAQm0ROuIGRaGNzpcSLprOkehGjA6M8U=
-github.com/pilinux/argon2 v0.26.0/go.mod h1:laiPir1E1L3K/4pRKNgZhnEQ3jZCZVXdf67sDq7CNRs=
+github.com/pilinux/argon2 v0.27.0 h1:t+m6qtX4ajbLqTm91oMjgEzuJJMTL7JzMLwy0r8CEFc=
+github.com/pilinux/argon2 v0.27.0/go.mod h1:tWU5W8A9f5xiAO90iO6MPzc2mS10EE8QMLhaN4L8EFc=
 github.com/pilinux/crypt v0.0.31 h1:bwA3SrV4rSPgtbCCkK7tSn8DbRu6TDi/8a1IndfYyPs=
 github.com/pilinux/crypt v0.0.31/go.mod h1:Ws5uGtYflDQyauRjJ5Ra+OaklXc7nMmP6mEtwgaXh50=
 github.com/pilinux/cryptoengine v0.1.16 h1:HSmx9oUd2hUsN/JPi+9l3Esk57d6Rzu4O+h2OKj1uC8=
