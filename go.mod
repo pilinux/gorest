@@ -17,7 +17,7 @@ require (
 	github.com/pilinux/crypt v0.0.31
 	github.com/pilinux/libgo v0.0.5
 	github.com/pilinux/structs v1.1.1
-	github.com/pilinux/twofactor v1.1.15
+	github.com/pilinux/twofactor v1.1.16
 	github.com/rs/cors v1.11.1
 	github.com/sirupsen/logrus v1.10.2
 	github.com/ulule/limiter/v3 v3.11.2
