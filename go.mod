@@ -17,7 +17,7 @@ require (
 	github.com/pilinux/crypt v0.0.31
 	github.com/pilinux/libgo v0.0.5
 	github.com/pilinux/structs v1.1.1
-	github.com/pilinux/twofactor v1.1.15
+	github.com/pilinux/twofactor v1.1.17
 	github.com/rs/cors v1.11.1
 	github.com/sirupsen/logrus v1.10.2
 	github.com/ulule/limiter/v3 v3.11.2
@@ -58,7 +58,7 @@ require (
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
-	github.com/pilinux/cryptoengine v0.1.16 // indirect
+	github.com/pilinux/cryptoengine v0.1.17 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.65.0 // indirect
