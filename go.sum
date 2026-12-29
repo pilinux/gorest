@@ -22,8 +22,8 @@ github.com/getsentry/sentry-go/logrus v0.50.1 h1:DRBarDsOR/IQaaaBmvFiK82ZhW6t4U5
 github.com/getsentry/sentry-go/logrus v0.50.1/go.mod h1:FScZiPnLuSJwasEZPsTeExZxiJ6iNp5E0dbeXyrfngM=
 github.com/gin-contrib/sse v1.2.0 h1:AeYPE9hukQvAU1y7+eNvTC67PuBLK4BOduG08yv7L28=
 github.com/gin-contrib/sse v1.2.0/go.mod h1:9ivB3pROCxcwnwHvAoYaHLwNQMGmzCjgriA04TuNIAc=
-github.com/gin-gonic/gin v1.12.0 h1:b3YAbrZtnf8N//yjKeU2+MQsh2mY5htkZidOM7O0wG8=
-github.com/gin-gonic/gin v1.12.0/go.mod h1:VxccKfsSllpKshkBWgVgRniFFAzFb9csfngsqANjnLc=
+github.com/gin-gonic/gin v1.13.0 h1:a8uvyImj3VM1vHlkAuJB8f4/pr9CnhLzMrtb2+k3pM8=
+github.com/gin-gonic/gin v1.13.0/go.mod h1:DijFdufvGXd3nufnURJANBPLspsNSKf0Rsvc0ATWeRQ=
 github.com/go-errors/errors v1.5.1 h1:ZwEMSLRCapFLflTpT7NKaAc7ukJ8ZPEjzlxt8rPN8bk=
 github.com/go-errors/errors v1.5.1/go.mod h1:sIVyrIiJhuEF+Pj9Ebtd6P/rEYROXFi3BopGUQ5a5Og=
 github.com/go-playground/assert/v2 v2.2.0 h1:JvknZsQTYeFEAhQwI4qEt9cyV5ONwRHC+lYKSsYSR8s=
